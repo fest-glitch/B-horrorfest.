@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B-MOVIE HORROR FEST | EMERGENCY BROADCAST</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&family=Special+Elite&display=swap');
+
+        :root {
+            --neon-red: #ff003c;
+            --neon-blue: #00f3ff;
+            --neon-green: #00ff6a;
+            --bg-black: #020202;
+        }
+
+        * { box-sizing: border-box; cursor: crosshair; }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: var(--bg-black);
+            color: #fff;
+            font-family: 'VT323', monospace;
+            overflow-x: hidden;
+            height: 100vh;
+        }
+
+        /* --- ЭФФЕКТЫ КИНЕСКОПА --- */
+        .crt-screen {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle, rgba(18, 16, 16, 0) 40%, rgba(0, 0, 0, 0.6) 100%), 
+                        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.05), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.05));
+            background-size: 100% 100%, 100% 4px, 3px 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Бегающая полоса помех */
+        .vhs-streak {
+            position: fixed; top: 0; left: 0; width: 100%; height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            opacity: 0.2; filter: blur(5px);
+            animation: scanline 8s linear infinite;
+            z-index: 101;
+        }
+
+        /* Текстура шума */
+        .noise {
+            position: fixed; inset: 0;
+            background: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_Noise_Texture.png');
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 102;
+            animation: grain 0.3s steps(1) infinite;
+        }
+
+        /* --- VCR HUD --- */
+        .vcr-hud {
+            position: fixed; inset: 40px;
+            pointer-events: none; z-index: 10;
+            display: flex; flex-direction: column; justify-content: space-between;
+            text-transform: uppercase; font-size: 1.5rem; letter-spacing: 2px;
+        }
+
+        .rec-circle {
+            display: inline-block; width: 15px; height: 15px;
+            background: var(--neon-red); border-radius: 50%;
+            margin-right: 10px; animation: blink 1s infinite;
+        }
+
+        /* --- ОСНОВНОЙ КОНТЕНТ --- */
+        .main-wrapper {
+            position: relative; z-index: 5;
+            padding: 60px 20px;
+            max-width: 1000px; margin: 0 auto;
+            animation: screen-shake 10s infinite;
+        }
+
+        header { text-align: center; margin-bottom: 50px; }
+
+        h1 {
+            font-family: 'Special Elite', cursive;
+            font-size: clamp(3rem, 12vw, 6rem);
+            line-height: 0.8; margin: 0;
+            color: #fff; text-shadow: 4px 0 var(--neon-red), -4px 0 var(--neon-blue);
+            animation: glitch 1s infinite;
+        }
+
+        .lang-switch {
+            margin-top: 20px; display: flex; justify-content: center; gap: 15px;
+            pointer-events: all;
+        }
+
+        .lang-link {
+            background: none; border: 1px solid #444; color: #666;
+            padding: 5px 15px; cursor: pointer; font-family: inherit;
+            transition: 0.3s;
+        }
+
+        .lang-link.active { color: var(--neon-green); border-color: var(--neon-green); box-shadow: 0 0 10px var(--neon-green); }
+
+        /* СЕТКА КАРТОЧЕК */
+        .horror-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px; margin-bottom: 50px;
+        }
+
+        .horror-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid #222; padding: 40px;
+            text-decoration: none; color: inherit;
+            position: relative; overflow: hidden;
+            transition: 0.3s; pointer-events: all;
+        }
+
+        .horror-card:hover {
+            border-color: #fff; background: rgba(255, 255, 255, 0.07);
+            transform: scale(1.02) rotate(-1deg);
+        }
+
+        .horror-card::before {
+            content: "SUBMIT"; position: absolute; top: 10px; right: -30px;
+            background: var(--neon-red); color: #000; font-weight: bold;
+            padding: 2px 40px; transform: rotate(45deg); font-size: 0.8rem;
+        }
+
+        .horror-card h3 { font-size: 2rem; margin: 0 0 15px; color: var(--neon-blue); }
+        .horror-card p { font-size: 1.1rem; color: #999; }
+
+        /* ТАБЫ */
+        .tabs-menu {
+            display: flex; gap: 10px; overflow-x: auto;
+            margin-bottom: 30px; pointer-events: all;
+        }
+
+        .tab-item {
+            background: #111; border: 1px solid #333; color: #555;
+            padding: 12px 25px; cursor: pointer; font-family: inherit;
+            font-size: 1.2rem; white-space: nowrap;
+        }
+
+        .tab-item.active { background: #fff; color: #000; border-color: #fff; }
+
+        .content-display {
+            border: 2px solid #222; padding: 40px; min-height: 300px;
+            background: rgba(0,0,0,0.4); pointer-events: all;
+        }
+
+        .panel { display: none; }
+        .panel.active { display: block; animation: vhs-jump 0.2s 1; }
+        .panel h2 { color: var(--neon-red); font-size: 2rem; margin-top: 0; }
+        .panel p, .panel li { font-size: 1.2rem; color: #ccc; margin-bottom: 15px; }
+
+        footer { text-align: center; color: #222; font-size: 1rem; margin-top: 100px; border-top: 1px solid #111; padding-top: 20px; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes scanline { from { top: -10%; } to { top: 110%; } }
+        @keyframes grain {
+            0% { transform: translate(0,0); }
+            50% { transform: translate(-1%, -1%); }
+            100% { transform: translate(1%, 1%); }
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        @keyframes screen-shake {
+            0%, 90%, 100% { transform: translateX(0); }
+            92% { transform: translateX(3px) skewX(2deg); }
+            94% { transform: translateX(-3px) skewX(-2deg); }
+            96% { transform: translateX(5px) rotate(1deg); }
+        }
+        @keyframes vhs-jump {
+            0% { transform: translateY(10px); filter: brightness(2); }
+            100% { transform: translateY(0); filter: brightness(1); }
+        }
+
+        @media (max-width: 600px) {
+            .vcr-hud { inset: 15px; font-size: 1rem; }
+            .main-wrapper { padding: 40px 15px; }
+            h1 { font-size: 3.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="crt-screen"></div>
+    <div class="noise"></div>
+    <div class="vhs-streak"></div>
+
+    <div class="vcr-hud">
+        <div class="hud-top">
+            <div><span class="rec-circle"></span>REC</div>
+            <div id="ui-vcr-status">PLAY SP</div>
+        </div>
+        <div class="hud-bottom">
+            <div id="vcr-timer">00:00:00:00</div>
+            <div>JAN 01 2025</div>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+        <header>
+            <h1 id="ui-title">B-MOVIE<br>HORROR FEST</h1>
+            <div id="ui-dates" style="color:var(--neon-red); letter-spacing: 5px; margin-top: 10px;">01.01 — 01.03</div>
+            
+            <div class="lang-switch">
+                <button class="lang-link active" onclick="setLanguage('ru')">RU</button>
+                <button class="lang-link" onclick="setLanguage('en')">EN</button>
+                <button class="lang-link" onclick="setLanguage('kz')">KZ</button>
+            </div>
+        </header>
+
+        <div class="horror-grid">
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSeGnL3OsU9KWi-rfyHW5CTLa1oUj0TjnUUJ6d0dLUvwGk0I9g/viewform?usp=publish-editor" target="_blank" class="horror-card">
+                <h3 id="ui-cat-f-h">FILMS</h3>
+                <p id="ui-cat-f-p">Принимаем хоррор-фильмы от 5 до 30 минут. Покажите свой кошмар.</p>
+                <div style="color:#fff; font-weight:bold" id="ui-apply-1">APPLY NOW _</div>
+            </a>
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSc8OAAtvJ9jfQd73bQ0DofAe5i8NO-jYw6g1TyFjjExPkeaIQ/viewform?usp=publish-editor" target="_blank" class="horror-card">
+                <h3 id="ui-cat-a-h">ARTS</h3>
+                <p id="ui-cat-a-p">Постеры, концепт-арты и мрачная графика. Человеческий фактор обязателен.</p>
+                <div style="color:#fff; font-weight:bold" id="ui-apply-2">APPLY NOW _</div>
+            </a>
+        </div>
+
+        <nav class="tabs-menu">
+            <button id="t-about" class="tab-item active" onclick="setTab('about')">FESTIVAL</button>
+            <button id="t-rules" class="tab-item" onclick="setTab('rules')">RULES</button>
+            <button id="t-prizes" class="tab-item" onclick="setTab('prizes')">PRIZES</button>
+            <button id="t-contacts" class="tab-item" onclick="setTab('contacts')">CONTACT</button>
+        </nav>
+
+        <div class="content-display">
+            <div id="panel-about" class="panel active">
+                <h2 id="ui-h-about">О фестивале</h2>
+                <div id="ui-c-about">
+                    <p>B-Movie Horror Fest — это международная платформа для независимых авторов. Мы ценим атмосферу старых фильмов ужасов, практические эффекты и смелые идеи.</p>
+                    <p>Организатор: <strong>A Vission Collective</strong>. Казахстан.</p>
+                </div>
+            </div>
+
+            <div id="panel-rules" class="panel">
+                <h2 id="ui-h-rules">Правила</h2>
+                <div id="ui-c-rules">
+                    <ul>
+                        <li>Дедлайн подачи: 1 марта.</li>
+                        <li>Хронометраж: 5-30 минут.</li>
+                        <li>Никакого ИИ (нейросетей). Только авторская работа.</li>
+                        <li>Оригинальный звук и музыка.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="panel-prizes" class="panel">
+                <h2 id="ui-h-prizes">Призы</h2>
+                <div id="ui-c-prizes">
+                    <p>Победители получают:</p>
+                    <ul>
+                        <li>Фигурки Funko Pop! (Beetlejuice / Hocus Pocus).</li>
+                        <li>Печатные журналы GEEX и эксклюзивный мерч.</li>
+                        <li>Сертификаты и признание в хоррор-сообществе.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="panel-contacts" class="panel">
+                <h2 id="ui-h-contacts">Контакты</h2>
+                <div id="ui-c-contacts">
+                    <p>Email: avisioncollective@gmail.com</p>
+                    <p>Instagram/TG: @A_Vision_Collective</p>
+                </div>
+            </div>
+        </div>
+
+        <footer>B-MOVIE HORROR FEST 2025 // NO SIGNAL // NO SIGNAL</footer>
+    </div>
+
+    <script>
+        const data = {
+            ru: {
+                title: "B-MOVIE<br>HORROR FEST",
+                dates: "01.01 — 01.03 // КАЗАХСТАН",
+                catFH: "ФИЛЬМЫ", catFP: "Хоррор-фильмы от 5 до 30 минут. Покажите свой кошмар.",
+                catAH: "АРТ", catAP: "Постеры, концепт-арты и графика. Использование ИИ запрещено.",
+                apply: "ПОДАТЬ ЗАЯВКУ _",
+                tAbout: "ФЕСТИВАЛЬ", tRules: "ПРАВИЛА", tPrizes: "ПРИЗЫ", tContacts: "КОНТАКТЫ",
+                hAbout: "О проекте", cAbout: "<p>B-Movie Horror Fest — платформа для авторов, одержимых эстетикой ужаса. Мы ищем новые таланты.</p><p>Организатор: <strong>A Vission Collective</strong>.</p>",
+                hRules: "Инструкции", cRules: "<ul><li>Крайний срок: 1 марта.</li><li>Хронометраж: 5-30 минут.</li><li>Строго без использования нейросетей.</li></ul>",
+                hPrizes: "Трофеи", cPrizes: "<p>Победители получают эксклюзивные фигурки Funko Pop!, мерч и журналы GEEX.</p>",
+                hContacts: "Связь", cContacts: "<p>Email: avisioncollective@gmail.com<br>IG: @A_Vision_Collective</p>"
+            },
+            en: {
+                title: "B-MOVIE<br>HORROR FEST",
+                dates: "01.01 — 03.01 // KAZAKHSTAN",
+                catFH: "FILMS", catFP: "Horror films from 5 to 30 mins. Show us your nightmare.",
+                catAH: "ARTS", catAP: "Posters, concept arts and graphics. AI is strictly prohibited.",
+                apply: "APPLY NOW _",
+                tAbout: "FESTIVAL", tRules: "RULES", tPrizes: "PRIZES", tContacts: "CONTACTS",
+                hAbout: "About Us", cAbout: "<p>B-Movie Horror Fest is a platform for creators obsessed with horror aesthetics.</p><p>Organizer: <strong>A Vission Collective</strong>.</p>",
+                hRules: "Guidelines", cRules: "<ul><li>Deadline: March 1.</li><li>Duration: 5-30 minutes.</li><li>Strictly no AI/Neural networks allowed.</li></ul>",
+                hPrizes: "Awards", cPrizes: "<p>Winners get exclusive Funko Pop! figures, merch and GEEX magazines.</p>",
+                hContacts: "Contact", cContacts: "<p>Email: avisioncollective@gmail.com<br>IG: @A_Vision_Collective</p>"
+            },
+            kz: {
+                title: "B-MOVIE<br>HORROR FEST",
+                dates: "01.01 — 01.03 // ҚАЗАҚСТАН",
+                catFH: "ФИЛЬМДЕР", catFP: "5-тен 30 минутқа дейінгі хоррор фильмдер. Қорқынышыңызды көрсетіңіз.",
+                catAH: "АРТ", catAP: "Постерлер, концепт-арттар мен графика. ЖИ қолдануға болмайды.",
+                apply: "ӨТІНІМ БЕРУ _",
+                tAbout: "ФЕСТИВАЛЬ", tRules: "ЕРЕЖЕЛЕР", tPrizes: "ЖҮЛДЕЛЕР", tContacts: "БАЙЛАНЫС",
+                hAbout: "Жоба туралы", cAbout: "<p>B-Movie Horror Fest — хоррор эстетикасына құмар авторларға арналған платформа.</p><p>Ұйымдастырушы: <strong>A Vission Collective</strong>.</p>",
+                hRules: "Нұсқаулық", cRules: "<ul><li>Соңғы мерзім: 1 наурыз.</li><li>Ұзақтығы: 5-30 минут.</li><li>Нейрожелілерді қолдануға тыйым салынады.</li></ul>",
+                hPrizes: "Жүлделер", cPrizes: "<p>Жеңімпаздар Funko Pop! мүсіндерін, мерч және GEEX журналдарын алады.</p>",
+                hContacts: "Байланыс", cContacts: "<p>Email: avisioncollective@gmail.com<br>IG: @A_Vision_Collective</p>"
+            }
+        };
+
+        function setLanguage(lang) {
+            document.querySelectorAll('.lang-link').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.getElementById('ui-title').innerHTML = data[lang].title;
+            document.getElementById('ui-dates').innerText = data[lang].dates;
+            document.getElementById('ui-cat-f-h').innerText = data[lang].catFH;
+            document.getElementById('ui-cat-f-p').innerText = data[lang].catFP;
+            document.getElementById('ui-cat-a-h').innerText = data[lang].catAH;
+            document.getElementById('ui-cat-a-p').innerText = data[lang].catAP;
+            document.getElementById('ui-apply-1').innerText = data[lang].apply;
+            document.getElementById('ui-apply-2').innerText = data[lang].apply;
+            
+            document.getElementById('t-about').innerText = data[lang].tAbout;
+            document.getElementById('t-rules').innerText = data[lang].tRules;
+            document.getElementById('t-prizes').innerText = data[lang].tPrizes;
+            document.getElementById('t-contacts').innerText = data[lang].tContacts;
+
+            document.getElementById('ui-h-about').innerText = data[lang].hAbout;
+            document.getElementById('ui-c-about').innerHTML = data[lang].cAbout;
+            document.getElementById('ui-h-rules').innerText = data[lang].hRules;
+            document.getElementById('ui-c-rules').innerHTML = data[lang].cRules;
+            document.getElementById('ui-h-prizes').innerText = data[lang].hPrizes;
+            document.getElementById('ui-c-prizes').innerHTML = data[lang].cPrizes;
+            document.getElementById('ui-h-contacts').innerText = data[lang].hContacts;
+            document.getElementById('ui-c-contacts').innerHTML = data[lang].cContacts;
+        }
+
+        function setTab(tabId) {
+            document.querySelectorAll('.tab-item').forEach(b => b.classList.remove('active'));
+            document.getElementById('t-' + tabId).classList.add('active');
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('panel-' + tabId).classList.add('active');
+        }
+
+        // Timer Logic
+        setInterval(() => {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            const ms = String(Math.floor(Math.random() * 99)).padStart(2, '0');
+            document.getElementById('vcr-timer').innerText = `00:${h}:${m}:${s}:${ms}`;
+        }, 40);
+    </script>
+</body>
+</html>
